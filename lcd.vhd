@@ -173,7 +173,7 @@ begin
         begin 
             if (CLK = '1' and CLK'event) then 
                 clkCount <= clkCount + 1; 
-                end if; 
+			end if; 
     end process; 
     -- This makes oneUSClock peak once every 1 microsecond 
 
@@ -362,23 +362,37 @@ begin
     --This sends the address across the bus telling the DIO5 that we are 
     --writing to the LCD, in this configuration the adr_lcd(2) controls the 
     --enable pin on the LCD 
-           when stRw => OE <= '1';  -- MUDOU: 0→1
-                stNextW <= stEnable; 
-
-            when stEnable => OE <= '1';  -- MUDOU: 0→1
-                stNextW <= stIdle;  
-            when stIdle => 
-                OE <= '0';  -- MUDOU: 1→0
-                if activateW = '1' then  
-                    stNextW <= stRw; 
-                else
-                    stNextW <= stIdle; 
-                end if;
+          when stRW =>
+			OE <= '0';
+			--CS <= '0';
+			--ADR2 <= '1';
+			--ADR1 <= '0';
+			stNextW <=stEnable;
+	
+	--This adds another clock onto the wait to make sure data is stable on
+	--the bus before enable goes low. The LCD has an active falling edge
+	--and will write on the fall of enable
+		when stEnable => 
+			OE <= '0';
+			--CS <'0';
+			--ADR2 < = '0';
+			--ADR1 <= '0';
+			stNextW <= stIdle;
+	
+	--Waiting for the Write command from the instruction state machine
+		when stIdle =>
+			--ADR2 <= '0';
+			--ADR1 <= '0';
+			--CS <= '1';
+			OE <= '1';
+			if activateW = '1' then
+				stNextW <= stRW;
+			else
+				stNextW <= stIdle;
+			end if;
         end case; 
     end process;  
 end Behavioral;
-
-
 
 --Códigos ASCII usados:
 
